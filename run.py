@@ -13,8 +13,12 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_INPUTS = ROOT / "data" / "verdict-inputs.zip"
+DEFAULT_INPUTS = ROOT / "data" / "verdict-method-inputs.zip"
 NATIVE_LENGTH_MESSAGE = "longer than the maximum model length of 18000"
+
+def bundle_dataset(dataset):
+    # Published input and replay archives use "vid" for the interrogative split.
+    return "vid" if dataset == "vid-inter" else dataset
 
 def had_native_length_error(row):
     if row.get("native_length_error"):
@@ -45,22 +49,26 @@ def read_json(path):
 def load_inputs(options):
     if options.inputs.is_file():
         with ZipFile(options.inputs) as bundle:
-            guide = json.loads(bundle.read("table.json"))
-            setting = next((s for s in guide["inference"] if
-                            (s["dataset"], s["pair"]) == (options.dataset, options.pair)), None)
-            if setting is None:
-                raise ValueError("Select a published dataset and --pair from the README")
-            def read_member(key):
-                with bundle.open(setting[key]) as packed, gzip.open(packed, "rt", encoding="utf8") as stream:
-                    return json.load(stream)
-            samples = read_member("samples")
-            if any("query_digest" in row for row in samples):
-                from src.annotations import Annotations
-                annotations = Annotations(options.annotations, options.dataset)
-                for row in samples:
-                    row["query"] = annotations.query(row)
-            boxes = read_member("boxes")
-            options.frame_allowlist = read_member("allowlist") if "allowlist" in setting else {}
+            if "config.json" in bundle.namelist():
+                from src.method_inputs import inference_inputs
+                samples, boxes, options.frame_allowlist = inference_inputs(bundle, options)
+            else:
+                guide = json.loads(bundle.read("table.json"))
+                setting = next((s for s in guide["inference"] if
+                                (s["dataset"], s["pair"]) == (options.dataset, options.pair)), None)
+                if setting is None:
+                    raise ValueError("Select a published dataset and --pair from the README")
+                def read_member(key):
+                    with bundle.open(setting[key]) as packed, gzip.open(packed, "rt", encoding="utf8") as stream:
+                        return json.load(stream)
+                samples = read_member("samples")
+                if any("query_digest" in row for row in samples):
+                    from src.annotations import Annotations
+                    annotations = Annotations(options.annotations, options.dataset)
+                    for row in samples:
+                        row["query"] = annotations.query(row)
+                boxes = read_member("boxes")
+                options.frame_allowlist = read_member("allowlist") if "allowlist" in setting else {}
     else:
         if options.pair:
             raise ValueError("--pair requires the main-table input ZIP")
@@ -364,7 +372,7 @@ def infer(opts, samples, boxes):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action",choices=["check","infer","a2"])
-    parser.add_argument("--dataset",choices=["hc","vid","hc-v1","hc-v2","vid-decl"],required=True)
+    parser.add_argument("--dataset",choices=["hc-v1","hc-v2","vid-decl","vid-inter","hc","vid"],required=True)
     parser.add_argument("--pair", help="Upstream combination in the main-table input ZIP")
     parser.add_argument("--interaction", choices=["auto", "on", "off"], default="auto",
                         help="Score A2/N2 during inference (auto: on for VidSTG, off for HC-STVG)")
@@ -378,6 +386,8 @@ def main():
     parser.add_argument("--shard",type=int,default=0)
     parser.add_argument("--baseline",type=Path,nargs="+",help="Complete base prediction JSONL shards for a2")
     opts=parser.parse_args()
+    display_dataset = opts.dataset
+    opts.dataset = bundle_dataset(opts.dataset)
     if opts.action == "a2" and opts.interaction == "off":
         parser.error("a2 rescores Interaction and cannot be used with --interaction off")
     if opts.interaction == "auto":
@@ -394,7 +404,7 @@ def main():
         parser.error("infer requires --model, --work, --videos, and one --gpu")
     samples, boxes = load_inputs(opts)
     print(
-        f"{opts.dataset}: {len(samples)} unique samples with spatial inputs verified; "
+        f"{display_dataset}: {len(samples)} unique samples with spatial inputs verified; "
         f"Interaction (A2/N2) scoring: {opts.interaction}",
         flush=True,
     )

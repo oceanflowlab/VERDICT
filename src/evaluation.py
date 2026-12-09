@@ -181,6 +181,73 @@ def sample_scores(ds, row, ref, fallback, selected):
     return {**base, "VERDICT": measure(span, ref, aggregate)}
 
 
+def evaluate_methods(bundle, setting, fresh, annotations):
+    from src.method_inputs import aligned_rows, proposal_row, setting_for
+
+    ds, pair = setting.split("/")
+    dataset, config = setting_for(bundle, ds, pair)
+    methods = config["methods"]
+    benchmark = Annotations(annotations, ds)
+    totals = defaultdict(lambda: np.zeros(4))
+    seen = set()
+    errors = scored_errors = 0
+    for meta, tracks in aligned_rows(bundle, dataset, methods):
+        row = proposal_row(meta, tracks, methods)
+        sid = row["sample_id"]
+        if sid in seen or sid not in fresh:
+            raise ValueError(f"Missing prediction or duplicate sample {sid}")
+        seen.add(sid)
+        result = fresh[sid]
+        tube = "times" in tracks[methods[0]]
+        ref = dict(annotation_id=meta["annotation_id"], sample_id=sid,
+                   annotation_digest=meta["ptd_annotation_digest" if tube else "annotation_digest"])
+        if tube:
+            ref.update(fps=meta["ptd_fps"], limit=meta["frame_limit"], scale=meta["evaluation_scale"],
+                       tubes={m: dict(xs_seconds=tracks[key]["times"], boxes_xyxy=tracks[key]["boxes"])
+                              for m, key in zip(("PTD", "DeViL"), methods)})
+        ref["gt"], ref["gt_boxes"], seconds = benchmark.ground_truth(ref)
+        gs, ge = ref["gt"]
+        if not tube:
+            ref["tracks"] = {}
+            for m, track in tracks.items():
+                start = track["first_frame"]
+                boxes = track["boxes"]
+                cropped = [boxes[t-start] if 0 <= t-start < len(boxes) else None for t in range(gs, ge+1)]
+                ref["tracks"][m] = dict(span=track["score_frames"], boxes=cropped)
+            if ds == "hc-v1":
+                row["baseline_frames"]["gt_sted"] = ref["gt"]
+                row["gt_seconds"] = seconds
+            else:
+                row["video_meta"] = meta
+        if result.get("native_length_error"):
+            if "18000" not in str(result["native_length_error"]):
+                raise ValueError(f"Unexpected inference error for {sid}")
+            errors += 1
+            selected = None
+        else:
+            scored_errors += int(bool(had_native_length_error(result)))
+            selected = result["prediction_seconds"]
+        if len(methods) == 3:
+            if selected is not None:
+                scale, offset = meta["seconds_to_frame"]
+                span = [math.floor(x * scale + offset + 1e-8) for x in selected]
+                totals["VERDICT"] += measure(span, ref, ref["tracks"]["TA-STVG"]["boxes"])
+            else:
+                totals["VERDICT"] += np.zeros(4)
+        else:
+            for m, values in sample_scores(ds, row, ref, config["overlap_source"], selected).items():
+                totals[m] += values
+    if seen != fresh.keys() or len(seen) != COUNTS[ds]:
+        raise ValueError("Prediction shards must match the complete reference roster")
+    values = {m: (100 * v / len(seen)).tolist() for m, v in totals.items()}
+    report = dict(n=len(seen), metrics=list(METRICS), percent=values, native_length_errors=errors,
+                  scored_samples_with_native_length_error=scored_errors)
+    baselines = [v for m, v in values.items() if m != "VERDICT"]
+    if baselines:
+        report["gains_pp"] = (np.array(values["VERDICT"]) - np.max(baselines, axis=0))[:2].tolist()
+    return report
+
+
 def evaluate(bundle_path, setting=None, fresh=None, annotations=None, inter=False):
     with ZipFile(bundle_path) as bundle:
         guide = json.loads(bundle.read("table.json"))
