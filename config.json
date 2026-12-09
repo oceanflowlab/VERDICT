@@ -1,0 +1,89 @@
+{
+  "backend": {
+    "kwargs": {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "trust_remote_code": true,
+      "tensor_parallel_size": 1,
+      "gpu_memory_utilization": 0.95,
+      "max_model_len": 18000,
+      "enforce_eager": false,
+      "limit_mm_per_prompt": {
+        "image": 16
+      },
+      "mm_processor_cache_gb": 1,
+      "dtype": "bfloat16",
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 256,
+      "kv_cache_memory_bytes": 2864185344,
+      "cpu_offload_gb": 0,
+      "seed": 0,
+      "enable_chunked_prefill": true,
+      "enable_prefix_caching": false,
+      "compilation_config": {
+        "mode": 0,
+        "cudagraph_mode": "FULL_DECODE_ONLY",
+        "cudagraph_capture_sizes": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32
+        ]
+      },
+      "async_scheduling": false,
+      "mm_encoder_attn_backend": "FLASHINFER"
+    },
+    "environment": {
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "PYTORCH_ALLOC_CONF": "expandable_segments:True"
+    },
+    "application_batch": 32,
+    "multiprocessing": "0",
+    "reset_prefix_before_each_sample": true,
+    "CPU_video_cache_validate_each_key_once": false,
+    "direct_PIL_requests": true,
+    "combine_independent_score_batches": false,
+    "blas_backend": "cublaslt",
+    "precision_reduction_mode": "unchanged",
+    "vision_process_source_sha256": "f3710ced8ffe735da57d08cf5236cf9d326ff646ed1bdad2e62593a7801adc33",
+    "vllm_client_source_sha256": "41cbe8220eef52b0dbf849f379b02a36db5c21bbfb9736df505c8501445036f7",
+    "debate_stage_source_sha256": "972182f2925c432388135bf17837a50df9f1a6c954593728b444630880782d59",
+    "no_GT_SID_or_model_output_routing": true,
+    "uniform_hardware_selection_policy_applies_to_every_sample": true
+  },
+  "three_input": {
+    "proposal_pseudocount": 0.5,
+    "proposal_log_odds_weight": 1.0,
+    "inclusion_threshold": 0.5,
+    "evidence_probability_clip": 1e-12
+  },
+  "debate": {
+    "batch_clips_in_sample": true,
+    "dispute_clip_len": 2.0,
+    "evidence_consensus_context_fps": 2.0,
+    "evidence_consensus_context_sec": 2.0,
+    "final_merge_strategy": "f2_union_g2_pick4",
+    "frames_per_segment": 16,
+    "gen_frames_in_clip": 6,
+    "gen_frames_in_consensus": 4,
+    "gen_frames_per_region": 8,
+    "judge_extend_sec": 2.0,
+    "judge_video_export_fps": 0.0,
+    "judge_video_llm_fps": 2.0,
+    "keep_judge_videos": false,
+    "keep_judge_videos_dir": null,
+    "keep_temp_video_judge": false,
+    "keep_temp_video_judge_dir": null,
+    "max_tokens_evidence": 1024,
+    "max_tokens_query_split": 512,
+    "max_tokens_score": 256,
+    "max_tokens_segmentation": 512,
+    "min_region_len": 0.05,
+    "mm_processor_cache_gb": 0.0,
+    "short_clip_coalesce": true,
+    "short_clip_max_len": 0.2,
+    "skip_dim4_tc": false,
+    "verify_frames_per_evidence": 4
+  }
+}

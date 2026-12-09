@@ -1,0 +1,21 @@
+# Recorded Python build: 3.10.20 (main, Mar 11 2026, 17:46:40) [GCC 14.3.0]
+--extra-index-url https://download.pytorch.org/whl/cu129
+accelerate==1.13.0
+av==16.1.0
+decord==0.6.0
+einops==0.8.2
+flashinfer-python==0.6.6
+ninja==1.13.0
+numpy==2.2.6
+opencv-python==4.13.0.92
+packaging==26.1
+pillow==12.2.0
+pydantic==2.13.3
+qwen-vl-utils==0.0.14
+scipy==1.15.3
+torch==2.10.0+cu129
+torchvision==0.25.0+cu129
+tqdm==4.67.3
+transformers==5.6.1
+triton==3.6.0
+vllm==0.19.1

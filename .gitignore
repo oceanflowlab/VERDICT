@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env*
+inputs/
+assets/
+outputs/
+*.pt
+*.safetensors
+*.mp4
+*.mkv
+*.zip
+/data/annotations/
+*.tar.gz
