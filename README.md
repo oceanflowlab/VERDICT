@@ -4,9 +4,10 @@
 
 **[AAAI 2027]** Official implementation of VERDICT.
 
+[Paper](https://arxiv.org/pdf/2612.33068) · [Project Page](https://seto8060.github.io/VERDICT/) · [Video](https://www.youtube.com/watch?v=mXpqP_8XDiM)
+
 [Data and Predictions](#data-preparation) · [Reproduce the Main Results](#reproduce-the-main-results)
 
-<!-- Add Paper and Extended Version with Supplementary Material links here when public. -->
 <!-- Place the paper teaser below the links once its image is included in the repository. -->
 
 </div>
@@ -112,5 +113,10 @@ For the HC-STVG v1 three-input result (55.63 m_tIoU, 40.83 m_vIoU), set `PAIR=CG
 If you find our work helpful for your research, please consider citing our paper:
 
 ```bibtex
-
+@inproceedings{shen2027verdict,
+  title     = {{VERDICT}: Unleashing Cross-Method Complementarity for Spatio-Temporal Video Grounding through Debate},
+  author    = {Shen, Tao and Zheng, Minghang and Wang, Junyang and Wei, Jingli and Yang, Hongyi and Liu, Yang},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
 ```
